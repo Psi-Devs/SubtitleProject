@@ -1,0 +1,5 @@
+torch>=2.0.0
+openai-whisper>=20231117
+tqdm>=4.65.0
+googletrans==4.0.0-rc1
+ffmpeg-python>=0.2.0
