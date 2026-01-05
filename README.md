@@ -69,17 +69,20 @@ source venv/bin/activate # Linux/Mac
 
 pip install -r requirements.txt
 
-## Run autoSub
-
-python autosub.py --input "MEDIA/video.webm" --mode eng_srt
+## Run autoSub module 1 and 2 stable and generate eng subs
+```
+`python autosub.py --input "MEDIA/video.webm" --mode eng_srt`
 # → video.srt
 
-python autosub.py --input "MEDIA/video.webm" --mode eng_embed
+`python autosub.py --input "MEDIA/video.webm" --mode eng_embed`
 # → video_eng.srt, video_eng_embd.mkv
 
 # select output location
-python autosub.py --input "E:\Media\input.webm" --mode eng_embed --output "D:\Subs\output.mkv"
+`python autosub.py --input "E:\Media\input.webm" --mode eng_embed --output "D:\Subs\output.mkv`
 # → video_eng.srt, video_eng_embd.mkv 
+```
+
+## Run autoSub module 3 unstable due to the use of google translate liberary but not consistant
 
 # 🌍 Language Codes for AutoSub (Google Translate)
 
