@@ -67,7 +67,11 @@ python -m venv venv
 venv\Scripts\activate   # Windows
 source venv/bin/activate # Linux/Mac
 
+## Install dependencies based on your Hardware 
+```
 pip install -r requirements.txt
+pip install -r Requirements(GPU).txt
+```
 
 ## Run autoSub module 1 and 2 stable and generate eng subs
 ```
