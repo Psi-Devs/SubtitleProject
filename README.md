@@ -1,146 +1,239 @@
-# AutoSub 🎬 – End-to-End Subtitle Generator
+# AutoSub 🎬 – Local End‑to‑End Subtitle Generator
 
 ## Overview
-AutoSub is a Python-based CLI tool that automatically generates and embeds subtitles for videos using [Whisper](https://github.com/openai/whisper), `ffmpeg`, and `googletrans`.
 
-It supports three modes:
+AutoSub is a **local, offline‑first CLI tool** that generates and embeds subtitles for videos using **OpenAI Whisper**, **ffmpeg**, and an **optional translation module**.
 
-1. **English Subtitles (.srt only)**  
-   - Whisper transcription with `task="translate"` → English `.srt` file.
+The project is designed with a **stable core pipeline** and **independent optional modules**, allowing users to enable only what they need.
 
-2. **English Embedded Subtitles**  
-   - Whisper transcription with `task="translate"` → English `.srt` → embedded into video.  
-   - Output: `<video>_eng.srt`, `<video>_eng_embd.mkv`.
+AutoSub is optimized for **English transcription and translation**, which leverages Whisper’s native and most reliable capabilities. Multilingual translation beyond English is provided as an **experimental, best‑effort feature**.
 
-3. **Multilingual Embedded Subtitles**  
-   - Whisper transcription with `task="transcribe"` → original `.srt`.  
-   - Translated into target language via Google Translate.  
-   - Embedded into video with both original + target OR only target (using `--single_sub`).  
-   - Output: `<video>_orig.srt`, `<video>_<lang>.srt`, `<video>_<lang>_embd.mkv`.
+---
 
-The tool automatically checks for dependencies and detects whether a CUDA GPU is available.  
-If CUDA is present, Whisper runs on GPU; otherwise, it falls back to CPU.
+## 🧠 Design Philosophy
+
+* ✅ **Local execution** (no cloud dependency required)
+* ✅ **Modular architecture** (each mode works independently)
+* ✅ **Honest reliability guarantees**
+* ⚠️ Multilingual translation is inherently unreliable and marked *experimental*
+
+If you need rock‑solid subtitles, use the **English modes**. If you want to experiment or extend, the multilingual module is available.
+
+---
+
+## 🔧 Supported Modes
+
+### 1️⃣ English Subtitles (Stable)
+
+* Whisper transcription using `task="translate"`
+* Output: English `.srt` file
+
+```
+Input video → Whisper → English SRT
+```
+
+**Output:**
+
+* `<video>_eng.srt`
+
+---
+
+### 2️⃣ English Embedded Subtitles (Stable)
+
+* Whisper transcription (`task="translate"`)
+* English subtitles embedded into video using ffmpeg
+
+```
+Input video → Whisper → English SRT → Embedded MKV
+```
+
+**Output:**
+
+* `<video>_eng.srt`
+* `<video>_eng_embd.mkv`
+
+---
+
+### 3️⃣ Multilingual Embedded Subtitles (Experimental)
+
+⚠️ **Best‑effort / Unstable**
+
+* Whisper transcription using `task="transcribe"` (original language)
+* Translation via Google Translate library
+* Embeds:
+
+  * original + translated subtitles **OR**
+  * translated subtitles only (`--single_sub`)
+
+```
+Input video → Whisper (original) → Translate → Embed
+```
+
+**Output:**
+
+* `<video>_orig.srt`
+* `<video>_<lang>.srt`
+* `<video>_<lang>_embd.mkv`
+
+> ⚠️ Translation accuracy depends on language, segment length, and external translation behavior. Failures are expected for uncommon languages or long segments.
 
 ---
 
 ## 📂 Project Structure
 
+```
 SubtitleProject/
 ├── autoSub.py                  # CLI entry point
 ├── modules/
-│   ├── __init__.py
-│   ├── autoSubGenSubs.py       # Whisper → English .srt only (Module 1)
-│   ├── autoSubEmbedSubs.py     # Whisper → English .srt → embed (Module 2)
-│   ├── autoSubEmbedSubsMulti.py# Whisper → original .srt → translate → embed (Module 3)
-│   └── depsCheck.py            # Dependency + CUDA check
-├── run_autosub.bat             # Activates venv + runs autosub.py
-├── requirements.txt            # Dependencies
-├── README.md                   # Documentation
-└── LICENSE                     # MIT license
-
-
+│   ├── autoSubGenSubs.py       # Module 1: English SRT (stable)
+│   ├── autoSubEmbedSubs.py     # Module 2: English embedded subs (stable)
+│   ├── autoSubEmbedSubsMulti.py# Module 3: Multilingual subs (experimental)
+│   └── depsCheck.py            # Dependency & CUDA detection
+├── run_autosub.bat             # Windows helper script
+├── requirements.txt
+├── Requirements(GPU).txt
+├── README.md
+└── LICENSE
+```
 
 ---
 
 ## ✨ Features
-- 🎤 **Transcription**: Converts speech to text with timestamps using Whisper.
-- 🌍 **Translation**: Supports multilingual subtitles via Google Translate.
-- 🎬 **Embedding**: Muxes subtitles directly into the video file using ffmpeg.
-- ⚡ **GPU/CPU Auto-detection**: Runs on CUDA GPU if available, otherwise CPU.
-- 📊 **Progress Bar**: Real-time progress display during subtitle generation.
+
+* 🎤 Whisper‑based speech‑to‑text with timestamps
+* 🌍 Optional multilingual subtitle generation
+* 🎬 Subtitle embedding via ffmpeg (MKV container)
+* ⚡ Automatic GPU / CPU detection
+* 📊 Progress bar during transcription
 
 ---
 
 ## 🔧 Requirements
-- **Python 3.10–3.11 recommended** (newer versions may not support all ML libraries reliably).
-- [ffmpeg](https://ffmpeg.org/download.html) installed and available in PATH.
-- Dependencies (install via `requirements.txt`):
-  ```bash
-  pip install -r requirements.txt
 
-
-## Usage
-git clone https://github.com/yourusername/autosub.git
-cd autosub
-
-python -m venv venv
-venv\Scripts\activate   # Windows
-source venv/bin/activate # Linux/Mac
-
-## Install dependencies based on your Hardware 
-```
-pip install -r requirements.txt
-pip install -r Requirements(GPU).txt
-```
-
-## Run autoSub module 1 and 2 stable and generate eng subs
-```
-`python autosub.py --input "MEDIA/video.webm" --mode eng_srt`
-# → video.srt
-
-`python autosub.py --input "MEDIA/video.webm" --mode eng_embed`
-# → video_eng.srt, video_eng_embd.mkv
-
-# select output location
-`python autosub.py --input "E:\Media\input.webm" --mode eng_embed --output "D:\Subs\output.mkv`
-# → video_eng.srt, video_eng_embd.mkv 
-```
-
-## Run autoSub module 3 unstable due to the use of google translate liberary but not consistant
-
-# 🌍 Language Codes for AutoSub (Google Translate)
-
-## Top 25 Common Languages
-- en → English
-- es → Spanish
-- fr → French
-- de → German
-- it → Italian
-- pt → Portuguese
-- ru → Russian
-- zh-cn → Chinese (Simplified)
-- zh-tw → Chinese (Traditional)
-- ja → Japanese
-- ko → Korean
-- ar → Arabic
-- hi → Hindi
-- bn → Bengali
-- ur → Urdu
-- tr → Turkish
-- fa → Persian (Farsi)
-- nl → Dutch
-- pl → Polish
-- sv → Swedish
-- no → Norwegian
-- da → Danish
-- fi → Finnish
-- el → Greek
-- he → Hebrew
-
-## 🇮🇳 7 Indian Regional Languages
-- hi → Hindi
-- bn → Bengali
-- ta → Tamil
-- te → Telugu
-- ml → Malayalam
-- kn → Kannada
-- mr → Marathi
+* **Python 3.10–3.11 recommended**
+* **ffmpeg** installed and available in PATH
+* CUDA‑compatible GPU optional (for faster inference)
 
 ---
 
-## 🚀 How to Run with Any Language 
+## 🚀 Quick Start
 
-### Example 1: Embed French subtitles (both original + French)
+Get English subtitles from a video in **one command**.
+
+```bash
+python autosub.py --input "MEDIA/video.webm" --mode eng_embed
+```
+
+**Output:**
+
+* `video_eng.srt`
+* `video_eng_embd.mkv`
+
+> This is the most reliable and recommended mode.
+
+---
+
+## 📦 Installation
+
+```bash
+git clone https://github.com/Psi-Devs/SubtitleProject.git
+cd SubtitleProject
+
+python -m venv venv
+source venv/bin/activate   # Linux / macOS
+venv\Scripts\activate      # Windows
+```
+
+### Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### (Optional) GPU support
+
+```bash
+pip install -r Requirements(GPU).txt
+```
+
+---
+
+## 🚀 Usage
+
+### Generate English subtitles only (Stable)
+
+```bash
+python autosub.py --input "MEDIA/video.webm" --mode eng_srt
+```
+
+### Generate & embed English subtitles (Stable)
+
+```bash
+python autosub.py --input "MEDIA/video.webm" --mode eng_embed
+```
+
+### Specify output file
+
+```bash
+python autosub.py --input "E:/Media/input.webm" --mode eng_embed --output "D:/Subs/output.mkv"
+```
+
+---
+
+## 🌍 Multilingual Subtitles (Experimental)
+
 ```bash
 python autosub.py --input MEDIA/video.webm --mode multi_embed --lang fr
-# → video_orig.srt, video_fr.srt, video_fr_embd.mkv
+```
 
+### Embed translated subtitles only
+
+```bash
 python autosub.py --input MEDIA/video.webm --mode multi_embed --lang hi --single_sub
-# → video_hi.srt, video_hi_embd.mkv
+```
 
-# Save outputs to a custom folder
+### Custom output directory
+
+```bash
 python autosub.py --input "E:/Media/input.webm" --mode multi_embed --lang hi --outdir "D:/Subs"
-# → D:/Subs/input_orig.srt, input_hi.srt, input_hi_embd.mkv
+```
 
-# Note: --output changes the final video filename only.
-# Use --outdir to control where all files (.srt + .mkv) are saved.
+> ⚠️ This mode relies on external translation behavior and may fail for long videos or uncommon languages.
+
+---
+
+## 🌐 Supported Language Codes (Google Translate)
+
+Includes but not limited to:
+
+* en, es, fr, de, it, pt, ru
+* zh‑cn, zh‑tw, ja, ko, ar
+* hi, bn, ta, te, ml, kn, mr
+
+---
+
+## ⚠️ Known Limitations
+
+* Multilingual translation is **experimental**
+* Translation quality varies by language
+* Long subtitle segments may fail or degrade
+* SRT is the only subtitle format supported
+
+---
+
+## 📄 License
+
+MIT License
+
+---
+
+## 🤝 Contributions
+
+Contributions are welcome.
+
+* Core stability improvements
+* Alternative local translation modules
+* Subtitle format extensions
+
+Please note: translation reliability is outside the scope of guaranteed support.
+
