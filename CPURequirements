@@ -1,0 +1,25 @@
+# CPU Whisper Edition Notes // lighter stripped down version for CPU only may be implemented later 
+
+Dependencies (requirements.txt style):
+torch==2.0.1+cpu
+torchaudio==2.0.2+cpu
+openai-whisper==20231117
+tqdm==4.66.1
+ffmpeg-python==0.2.0
+
+System requirements:
+- ffmpeg installed system-wide (binary in PATH)
+- Python 3.10–3.11 recommended
+
+Thread management:
+import os, math, torch
+
+def set_cpu_threads():
+    available = os.cpu_count() or 1
+    # Safe choice: 2/3 of available threads, rounded down
+    recommended = max(1, math.floor((2/3) * available))
+    torch.set_num_threads(recommended)
+    print(f"Using {recommended} threads out of {available}")
+
+# Alternative safer option: use 1/2 instead of 2/3
+# recommended = max(1, math.floor((1/2) * available))
